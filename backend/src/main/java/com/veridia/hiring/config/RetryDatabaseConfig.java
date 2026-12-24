@@ -29,12 +29,12 @@ public class RetryDatabaseConfig {
         dataSource.setJdbcUrl(url);
         dataSource.setUsername(username);
         dataSource.setPassword(password);
-        dataSource.setDriverClassName("com.mysql.cj.jdbc.Driver");
+        dataSource.setDriverClassName("org.postgresql.Driver");
         
-        // Connection pool settings
+        // Connection pool settings (sized for Supabase free tier)
         dataSource.setConnectionTimeout(60000);
         dataSource.setMaximumPoolSize(5);
-        dataSource.setMinimumIdle(2);
+        dataSource.setMinimumIdle(1);
         dataSource.setIdleTimeout(300000);
         dataSource.setMaxLifetime(1200000);
         dataSource.setValidationTimeout(5000);

@@ -1,7 +1,7 @@
 services:
   # Backend Spring Boot Service
-  # Note: Render does not provide managed MySQL. Configure DB_URL, DB_USERNAME,
-  # and DB_PASSWORD in the Render dashboard pointing to your external MySQL DB (e.g. Railway).
+  # Note: Configure DB_URL, DB_USERNAME, and DB_PASSWORD in the Render dashboard
+  # using your Supabase PostgreSQL Session Pooler connection details (port 5432, IPv4 compatible).
   - type: web
     name: veridia-backend
     env: docker
