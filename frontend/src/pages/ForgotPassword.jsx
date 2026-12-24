@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
+import { authAPI } from '../services/api';
 import '../styles/Login.css';
 
 const ForgotPassword = () => {
@@ -20,24 +21,12 @@ const ForgotPassword = () => {
 
     try {
       // Call your forgot password API
-      const response = await fetch('/api/auth/forgot-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
+      await authAPI.forgotPassword(email);
 
-      const data = await response.json();
-
-      if (response.ok) {
-        setSuccess('Password reset link sent! Please check your email.');
-        setSubmitted(true);
-      } else {
-        setError(data.message || 'Failed to send reset link. Please try again.');
-      }
+      setSuccess('Password reset link sent! Please check your email.');
+      setSubmitted(true);
     } catch (err) {
-      setError('Network error. Please try again.');
+      setError(err.message || 'Failed to send reset link. Please try again.');
     } finally {
       setLoading(false);
     }

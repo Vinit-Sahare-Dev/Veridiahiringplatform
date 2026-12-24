@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { applicationAPI } from '../../services/api'
+import { applicationAPI, jobAPI } from '../../services/api'
 import { 
   Users, 
   FileText, 
@@ -74,17 +74,10 @@ const AdminDashboard = () => {
 
   const fetchJobs = async () => {
     try {
-      console.log('Fetching jobs from /api/jobs/admin/all...')
-      const response = await fetch('/api/jobs/admin/all')
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      const data = await response.json()
-      console.log('Jobs fetched:', data)
-      setJobs(data)
+      const response = await jobAPI.getAllJobsAdmin()
+      setJobs(response.data || [])
     } catch (error) {
       console.error('Failed to fetch jobs:', error)
-      // Set empty array to prevent infinite loading
       setJobs([])
     }
   }
@@ -126,51 +119,36 @@ const AdminDashboard = () => {
   const handleDeleteJob = async (jobId) => {
     if (window.confirm('Are you sure you want to delete this job posting?')) {
       try {
-        const response = await fetch(`/api/jobs/admin/${jobId}`, { method: 'DELETE' })
-        if (response.ok) {
-          fetchJobs()
-          fetchApplications()
-        } else {
-          const errorData = await response.json()
-          console.error('Failed to delete job:', errorData)
-          alert('Error: ' + (errorData || 'Failed to delete job'))
-        }
+        await jobAPI.deleteJobAdmin(jobId)
+        fetchJobs()
+        fetchApplications()
       } catch (error) {
         console.error('Failed to delete job:', error)
-        alert('Error: Failed to delete job')
+        alert('Error: ' + (error.message || 'Failed to delete job'))
       }
     }
   }
 
   const handleSaveJob = async () => {
     try {
-      const url = editingJob ? `/api/jobs/admin/${editingJob.id}` : '/api/jobs/admin/create'
-      const method = editingJob ? 'PUT' : 'POST'
-      
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...jobForm,
-          posted: "true",
-          applicants: editingJob ? editingJob.applicants : 0
-        })
-      })
-      
-      if (response.ok) {
-        setShowJobForm(false)
-        fetchJobs()
-        fetchApplications()
-      } else {
-        const errorData = await response.json()
-        console.error('Failed to save job:', errorData)
-        alert('Error: ' + (errorData || 'Failed to save job'))
+      const payload = {
+        ...jobForm,
+        posted: "true",
+        applicants: editingJob ? editingJob.applicants : 0
       }
+
+      if (editingJob) {
+        await jobAPI.updateJobAdmin(editingJob.id, payload)
+      } else {
+        await jobAPI.createJobAdmin(payload)
+      }
+
+      setShowJobForm(false)
+      fetchJobs()
+      fetchApplications()
     } catch (error) {
       console.error('Failed to save job:', error)
-      alert('Error: Failed to save job')
+      alert('Error: ' + (error.message || 'Failed to save job'))
     }
   }
 

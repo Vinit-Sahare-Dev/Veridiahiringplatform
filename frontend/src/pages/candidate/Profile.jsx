@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useNavigate } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { candidateAPI } from '../../services/api'
 import { 

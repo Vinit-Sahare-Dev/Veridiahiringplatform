@@ -19,7 +19,6 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/candidate")
-@CrossOrigin(origins = "${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}")
 public class CandidateController {
 
     @Autowired
@@ -105,7 +104,8 @@ public class CandidateController {
             String email = updateRequest.get("email");
             String profilePhoto = updateRequest.get("profilePhoto");
             
-            User updatedUser = userService.updateUser(null, name, email);
+            User currentUser = userService.getUserByEmail(authentication.getName());
+            User updatedUser = userService.updateUser(currentUser.getId(), name, email);
             
             // Update profile photo if provided
             if (profilePhoto != null && !profilePhoto.trim().isEmpty()) {

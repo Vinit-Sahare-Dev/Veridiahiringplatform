@@ -161,7 +161,7 @@ public class ApplicationService {
             String fileExtension = getFileExtension(originalFilename);
             String filename = sanitizeFilename(userEmail) + "_" + 
                              UUID.randomUUID().toString().substring(0, 8) + 
-                             "_resume" + fileExtension;
+                             "_resume." + fileExtension;
             
             Path filePath = uploadPath.resolve(filename);
             Files.copy(file.getInputStream(), filePath);

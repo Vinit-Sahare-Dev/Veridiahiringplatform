@@ -3,48 +3,61 @@ package com.veridia.hiring.controller;
 import com.veridia.hiring.model.User;
 import com.veridia.hiring.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}")
 public class HealthController {
 
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private DataSource dataSource;
+
+    @Value("${spring.mail.username:}")
+    private String mailUsername;
+
+    @Value("${spring.mail.password:}")
+    private String mailPassword;
+
+    @Value("${spring.mail.host:}")
+    private String mailHost;
+
     @GetMapping("/health")
     public ResponseEntity<?> healthCheck() {
         Map<String, Object> response = new HashMap<>();
         try {
-            response.put("status", "OK");
-            response.put("message", "Backend is running");
+            boolean dbConnected = false;
+            try (Connection connection = dataSource.getConnection()) {
+                dbConnected = connection.isValid(5);
+            }
+            response.put("status", dbConnected ? "OK" : "DEGRADED");
+            response.put("message", dbConnected ? "Backend is running" : "Backend is running, database unreachable");
             response.put("timestamp", LocalDateTime.now());
             response.put("version", "1.0.0");
-            response.put("environment", "production");
-            
-            // Test basic services without dependencies
-            response.put("database", "connected");
-            response.put("email", "configured");
-            
+            response.put("database", dbConnected ? "connected" : "disconnected");
+            response.put("email", (mailUsername != null && !mailUsername.isBlank() && mailPassword != null && !mailPassword.isBlank()) ? "configured" : "not_configured");
+            return ResponseEntity.status(dbConnected ? 200 : 503).body(response);
         } catch (Exception e) {
             response.put("status", "ERROR");
             response.put("message", "Health check failed: " + e.getMessage());
+            response.put("database", "disconnected");
             response.put("timestamp", LocalDateTime.now());
-            return ResponseEntity.status(500).body(response);
+            return ResponseEntity.status(503).body(response);
         }
-        
-        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/test")
@@ -62,15 +75,10 @@ public class HealthController {
         Map<String, Object> response = new HashMap<>();
         
         try {
-            // Check email configuration without actually sending
-            String fromEmail = "empsyncofficial@gmail.com"; // Default from env
-            String emailPassword = "twzixhovwttuuyyh"; // Default from env
-            String mailHost = "smtp.gmail.com";
-            
             response.put("success", true);
             response.put("message", "Email configuration check");
-            response.put("fromEmail", fromEmail);
-            response.put("hasPassword", emailPassword != null && !emailPassword.trim().isEmpty());
+            response.put("fromEmail", mailUsername);
+            response.put("hasPassword", mailPassword != null && !mailPassword.trim().isEmpty());
             response.put("mailHost", mailHost);
             response.put("timestamp", LocalDateTime.now());
             
@@ -89,13 +97,12 @@ public class HealthController {
         Map<String, Object> response = new HashMap<>();
         
         try {
-            String testEmail = email != null ? email : "empsyncofficial@gmail.com";
+            String testEmail = email != null ? email : mailUsername;
             
-            // Test email service without dependency injection issues
             response.put("success", true);
             response.put("message", "Email service test bypassed - checking config");
             response.put("testEmail", testEmail);
-            response.put("emailService", "configured");
+            response.put("emailService", (mailPassword != null && !mailPassword.isBlank()) ? "configured" : "not_configured");
             response.put("timestamp", LocalDateTime.now());
             
         } catch (Exception e) {
@@ -118,7 +125,6 @@ public class HealthController {
                 response.put("adminExists", true);
                 response.put("adminEmail", admin.getEmail());
                 response.put("adminRole", admin.getRole().name());
-                response.put("passwordHash", admin.getPassword().substring(0, 20) + "...");
             } else {
                 response.put("adminExists", false);
                 response.put("message", "Admin user not found in database");

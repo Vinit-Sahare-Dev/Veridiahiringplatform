@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { jobAPI, applicationAPI } from '../services/api'
+import { jobAPI, applicationAPI, candidateAPI } from '../services/api'
 import { 
   Briefcase, 
   MapPin, 
@@ -92,37 +92,18 @@ const Careers = () => {
       if (token) {
         try {
           // Get user info
-          const userResponse = await fetch('/api/candidate/me', {
-            headers: {
-              'Authorization': `Bearer ${token}`
-            }
-          })
+          const userResponse = await candidateAPI.getProfile()
           
-          if (userResponse.ok) {
-            const userData = await userResponse.json()
-            setUser(userData)
+          if (userResponse?.data) {
+            setUser(userResponse.data)
             
             // Fetch all applications to check which jobs user has applied to
-            const appsResponse = await fetch('/api/application/my-applications', {
-              headers: {
-                'Authorization': `Bearer ${token}`
-              }
-            })
+            const appsResponse = await applicationAPI.getMyApplications()
             
-            if (appsResponse.ok) {
-              const applications = await appsResponse.json()
-              console.log('Applications received:', applications)
-              console.log('Applications length:', applications.length)
-              if (applications.length > 0) {
-                console.log('First application:', applications[0])
-                console.log('First application jobId:', applications[0].jobId)
-              }
+            if (Array.isArray(appsResponse?.data)) {
+              const applications = appsResponse.data
               const appliedJobIds = new Set(applications.map(app => String(app.jobId)).filter(id => id))
-              console.log('Applied job IDs:', appliedJobIds)
-              console.log('Applied job IDs size:', appliedJobIds.size)
               setAppliedJobs(appliedJobIds)
-            } else {
-              console.log('Failed to fetch applications:', appsResponse.status)
             }
           }
         } catch (error) {
@@ -140,17 +121,8 @@ const Careers = () => {
     if (!token) return false
     
     try {
-      const response = await fetch(`/api/application/check-job-application/${jobId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      })
-      
-      if (response.ok) {
-        const data = await response.json()
-        return data.hasApplied
-      }
-      return false
+      const response = await applicationAPI.checkJobApplication(jobId)
+      return Boolean(response?.data?.hasApplied)
     } catch (error) {
       console.error('Error checking job application:', error)
       return false

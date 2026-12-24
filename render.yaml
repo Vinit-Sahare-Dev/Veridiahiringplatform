@@ -1,13 +1,7 @@
 services:
-  # MySQL Database Service (Render's managed database)
-  - type: ps
-    name: veridia-mysql
-    databaseName: veridia_hiring
-    user: veridia
-    region: oregon
-    plan: free
-
   # Backend Spring Boot Service
+  # Note: Render does not provide managed MySQL. Configure DB_URL, DB_USERNAME,
+  # and DB_PASSWORD in the Render dashboard pointing to your external MySQL DB (e.g. Railway).
   - type: web
     name: veridia-backend
     env: docker
@@ -15,22 +9,18 @@ services:
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
     plan: free
-    healthCheck:
-      path: /api/health
-      initialDelaySeconds: 120
-      periodSeconds: 15
-      timeoutSeconds: 10
+    healthCheckPath: /api/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: production
       - key: PORT
-        value: 8081
+        value: "8081"
       - key: DB_URL
-        value: jdbc:mysql://${veridia-mysql.HOSTNAME}:${veridia-mysql.PORT}/${veridia-mysql.DATABASE_NAME}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&connectTimeout=30000&socketTimeout=30000
+        sync: false
       - key: DB_USERNAME
-        value: ${veridia-mysql.USER}
+        sync: false
       - key: DB_PASSWORD
-        value: ${veridia-mysql.PASSWORD}
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRATION
@@ -47,8 +37,6 @@ services:
         value: empsyncofficial@gmail.com
       - key: CORS_ALLOWED_ORIGINS
         value: https://veridiahiringplatform-fayw.vercel.app
-    dependsOn:
-      - veridia-mysql
 
 # Global configuration
 version: "1"

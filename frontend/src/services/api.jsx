@@ -5,7 +5,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 // Create axios instance
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000, // 15 second timeout for faster responses
+  timeout: 60000, // 60 second timeout to allow Render free-tier cold starts
   withCredentials: true, // Important for CORS with credentials
 })
 
@@ -37,10 +37,17 @@ api.interceptors.response.use(
     
     // Handle different error types
     if (error.code === 'ECONNREFUSED' || error.code === 'ERR_NETWORK') {
-      console.error('❌ Backend server not running on port 8081')
+      console.error('❌ Cannot reach backend API:', API_BASE_URL)
       return Promise.reject({
         code: error.code,
-        message: 'Cannot connect to server. Please ensure the backend is running on port 8081.'
+        message: 'Cannot connect to server. Please try again in a moment.'
+      })
+    }
+
+    if (error.code === 'ECONNABORTED') {
+      return Promise.reject({
+        code: error.code,
+        message: 'Server took too long to respond. It may be waking up—please try again.'
       })
     }
     
@@ -116,6 +123,8 @@ export const authAPI = {
       throw error
     }
   },
+
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
 }
 
 // Candidate API
@@ -134,17 +143,19 @@ export const candidateAPI = {
 export const applicationAPI = {
   submitApplication: (formData) => {
     // FormData automatically sets Content-Type with boundary
-    return api.post('/api/application/submit', formData, {
+    return api.post('/application/submit', formData, {
       headers: {
         // Don't set Content-Type - let browser set it with boundary
       },
-      timeout: 30000, // 30 seconds for file uploads
+      timeout: 60000, // 60 seconds for file uploads and cold starts
     })
   },
   
   getMyApplication: () => api.get('/application/me'),
   
   getMyApplications: () => api.get('/application/my-applications'),
+
+  checkJobApplication: (jobId) => api.get(`/application/check-job-application/${jobId}`),
   
   getAllApplications: () => api.get('/application/admin/all'),
   
@@ -168,6 +179,10 @@ export const jobAPI = {
   getJobById: (id) => api.get(`/jobs/${id}`),
   searchJobs: (params) => api.get('/jobs/search', { params }),
   getJobFilters: () => api.get('/jobs/filters'),
+  getAllJobsAdmin: () => api.get('/jobs/admin/all'),
+  createJobAdmin: (jobData) => api.post('/jobs/admin/create', jobData),
+  updateJobAdmin: (id, jobData) => api.put(`/jobs/admin/${id}`, jobData),
+  deleteJobAdmin: (id) => api.delete(`/jobs/admin/${id}`),
 }
 
 // Test backend connection

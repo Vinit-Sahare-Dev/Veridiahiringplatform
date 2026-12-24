@@ -5,6 +5,7 @@ import com.veridia.hiring.service.JobService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.NonNull;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -13,7 +14,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/jobs")
-@CrossOrigin(origins = "${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}")
 public class JobController {
 
     @Autowired
@@ -130,12 +130,14 @@ public class JobController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createJob(@RequestBody @NonNull Job job) {
         Job createdJob = jobService.createJob(job);
         return ResponseEntity.ok(createdJob);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateJob(@PathVariable @NonNull Long id, @RequestBody @NonNull Job jobDetails) {
         Job updatedJob = jobService.updateJob(id, jobDetails);
         if (updatedJob != null) {
@@ -145,6 +147,7 @@ public class JobController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteJob(@PathVariable @NonNull Long id) {
         jobService.deleteJob(id);
         return ResponseEntity.ok().body("Job deleted successfully");
@@ -152,6 +155,7 @@ public class JobController {
 
     // Admin-only endpoints for job management
     @PostMapping("/admin/create")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> createJobAdmin(@RequestBody @NonNull Job job) {
         try {
             // Ensure required fields are set
@@ -203,6 +207,7 @@ public class JobController {
     }
 
     @PutMapping("/admin/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> updateJobAdmin(@PathVariable @NonNull Long id, @RequestBody @NonNull Job jobDetails) {
         try {
             // Validate required fields
@@ -260,6 +265,7 @@ public class JobController {
     }
 
     @DeleteMapping("/admin/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteJobAdmin(@PathVariable @NonNull Long id) {
         try {
             Job existingJob = jobService.getJobById(id);
@@ -275,6 +281,7 @@ public class JobController {
     }
 
     @GetMapping("/admin/all")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> getAllJobsAdmin() {
         try {
             List<Job> jobs = jobService.getAllJobs();
